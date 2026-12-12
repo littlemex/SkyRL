@@ -727,8 +727,11 @@ async def _build_and_serve_vllm_server(
 
     # Initialize the engine (this loads the model - takes time)
     engine_args = AsyncEngineArgs.from_cli_args(cli_args)
-    # Standalone parsing can leave the CUDA worker class unresolved.
-    if engine_args.worker_cls == "auto":
+    # Standalone parsing can leave the CUDA worker class unresolved. Other
+    # platforms (for example vLLM Neuron) resolve "auto" to their own worker.
+    from vllm.platforms import current_platform
+
+    if engine_args.worker_cls == "auto" and current_platform.is_cuda_alike():
         engine_args.worker_cls = "vllm.v1.worker.gpu_worker.Worker"
 
     stat_loggers = None
@@ -790,7 +793,10 @@ def _build_standalone_cli_args(argv: Optional[List[str]] = None) -> Namespace:
     ``--worker-extension-cls``, ...).
     """
     from vllm import AsyncEngineArgs as _AsyncEngineArgs
-    from vllm.entrypoints.common.cli_args import FrontendArgs
+    try:
+        from vllm.entrypoints.common.cli_args import FrontendArgs
+    except ImportError:  # vLLM < 0.33
+        from vllm.entrypoints.launchers.cli_args import FrontendArgs
     from vllm.platforms import current_platform
     from vllm.utils.argparse_utils import FlexibleArgumentParser
 

@@ -5,7 +5,7 @@
 
 import torch
 
-_ENABLED_TRAINING_ACCELERATORS = {"cuda", "xpu"}
+_ENABLED_TRAINING_ACCELERATORS = {"cuda", "xpu", "neuron"}
 
 
 def device_type() -> str:
